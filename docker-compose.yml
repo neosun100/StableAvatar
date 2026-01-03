@@ -1,0 +1,32 @@
+services:
+  stableavatar:
+    build: .
+    image: neosun/stableavatar:latest
+    container_name: stableavatar
+    runtime: nvidia
+    ports:
+      - "0.0.0.0:${PORT:-8400}:8400"
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=${NVIDIA_VISIBLE_DEVICES:-0}
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+      - PORT=8400
+      - GPU_IDLE_TIMEOUT=${GPU_IDLE_TIMEOUT:-300}
+      - GPU_MEMORY_MODE=${GPU_MEMORY_MODE:-model_cpu_offload}
+      - GRADIO_SERVER_NAME=0.0.0.0
+    volumes:
+      - ./checkpoints:/app/checkpoints:ro
+      - /tmp/stableavatar:/tmp/stableavatar
+      - ./outputs:/app/outputs
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8400/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

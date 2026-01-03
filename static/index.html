@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StableAvatar</title>
+    <style>
+        :root {
+            --bg: #0f0f0f;
+            --card: #1a1a1a;
+            --border: #333;
+            --text: #e0e0e0;
+            --text-dim: #888;
+            --primary: #6366f1;
+            --primary-hover: #818cf8;
+            --success: #22c55e;
+            --error: #ef4444;
+        }
+        [data-theme="light"] {
+            --bg: #f5f5f5;
+            --card: #fff;
+            --border: #ddd;
+            --text: #1a1a1a;
+            --text-dim: #666;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header {
+            text-align: center;
+            padding: 20px 0 30px;
+        }
+        h1 { font-size: 2.5rem; margin-bottom: 8px; }
+        .subtitle { color: var(--text-dim); font-size: 1.1rem; }
+        .controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        select, button {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover { background: var(--primary); color: white; }
+        .main { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        @media (max-width: 900px) { .main { grid-template-columns: 1fr; } }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+        }
+        .card h2 {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 16px;
+        }
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+        .upload-zone.has-file { border-color: var(--success); }
+        .upload-zone input { display: none; }
+        .upload-zone .icon { font-size: 48px; margin-bottom: 12px; }
+        .upload-zone .label { color: var(--text-dim); }
+        .preview { max-width: 100%; max-height: 200px; border-radius: 8px; margin-top: 12px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: var(--text-dim);
+        }
+        input[type="text"], input[type="number"], textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+        }
+        textarea { resize: vertical; min-height: 80px; }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .slider-group { margin-bottom: 16px; }
+        .slider-group .header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+        .slider-group .header span:first-child { color: var(--text-dim); }
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border);
+            -webkit-appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+        }
+        .accordion {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        .accordion-header {
+            padding: 12px 16px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .accordion-content {
+            padding: 0 16px;
+            max-height: 0;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+        .accordion.open .accordion-content {
+            max-height: 1000px;
+            padding: 16px;
+            border-top: 1px solid var(--border);
+        }
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-primary:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+        }
+        .progress-bar {
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            margin: 16px 0;
+            overflow: hidden;
+        }
+        .progress-bar .fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .status {
+            text-align: center;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        .status.processing { background: rgba(99, 102, 241, 0.2); }
+        .status.success { background: rgba(34, 197, 94, 0.2); }
+        .status.error { background: rgba(239, 68, 68, 0.2); }
+        .result video {
+            width: 100%;
+            border-radius: 12px;
+            background: #000;
+        }
+        .gpu-status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: var(--bg);
+            border-radius: 8px;
+            margin-top: 16px;
+            font-size: 14px;
+        }
+        .gpu-status .indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--success);
+            margin-right: 8px;
+            display: inline-block;
+        }
+        .gpu-status .indicator.loading { background: var(--primary); animation: pulse 1s infinite; }
+        .gpu-status .indicator.idle { background: var(--text-dim); }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <select id="language" onchange="changeLanguage(this.value)">
+            <option value="en">English</option>
+            <option value="zh-CN">简体中文</option>
+            <option value="zh-TW">繁體中文</option>
+            <option value="ja">日本語</option>
+        </select>
+        <button onclick="toggleTheme()">🌓</button>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1 id="t-title">StableAvatar</h1>
+            <p class="subtitle" id="t-subtitle">Infinite-Length Audio-Driven Avatar Video Generation</p>
+        </header>
+
+        <div class="main">
+            <div class="left">
+                <div class="card">
+                    <h2 id="t-upload_image">Upload Image</h2>
+                    <div class="upload-zone" id="imageZone" onclick="document.getElementById('imageInput').click()">
+                        <input type="file" id="imageInput" accept="image/*" onchange="handleImage(this)">
+                        <div class="icon">🖼️</div>
+                        <div class="label">Click or drag image here</div>
+                        <img id="imagePreview" class="preview" style="display:none">
+                    </div>
+
+                    <h2 id="t-upload_audio">Upload Audio</h2>
+                    <div class="upload-zone" id="audioZone" onclick="document.getElementById('audioInput').click()">
+                        <input type="file" id="audioInput" accept="audio/*" onchange="handleAudio(this)">
+                        <div class="icon">🎵</div>
+                        <div class="label">Click or drag audio here</div>
+                        <audio id="audioPreview" controls style="display:none; width:100%; margin-top:12px"></audio>
+                    </div>
+
+                    <div class="form-group">
+                        <label id="t-prompt">Prompt</label>
+                        <textarea id="prompt" placeholder="Describe the scene..."></textarea>
+                    </div>
+
+                    <div class="accordion" id="advancedAccordion">
+                        <div class="accordion-header" onclick="toggleAccordion('advancedAccordion')">
+                            <span id="t-advanced">Advanced Settings</span>
+                            <span>▼</span>
+                        </div>
+                        <div class="accordion-content">
+                            <div class="row">
+                                <div class="slider-group">
+                                    <div class="header"><span id="t-width">Width</span><span id="widthVal">512</span></div>
+                                    <input type="range" id="width" min="256" max="1024" step="16" value="512" oninput="updateSlider('width')">
+                                </div>
+                                <div class="slider-group">
+                                    <div class="header"><span id="t-height">Height</span><span id="heightVal">512</span></div>
+                                    <input type="range" id="height" min="256" max="1024" step="16" value="512" oninput="updateSlider('height')">
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="slider-group">
+                                    <div class="header"><span id="t-steps">Steps</span><span id="stepsVal">50</span></div>
+                                    <input type="range" id="steps" min="10" max="100" value="50" oninput="updateSlider('steps')">
+                                </div>
+                                <div class="slider-group">
+                                    <div class="header"><span id="t-fps">FPS</span><span id="fpsVal">25</span></div>
+                                    <input type="range" id="fps" min="15" max="60" value="25" oninput="updateSlider('fps')">
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="slider-group">
+                                    <div class="header"><span id="t-text_scale">Text Scale</span><span id="textScaleVal">3.0</span></div>
+                                    <input type="range" id="textScale" min="1" max="10" step="0.1" value="3" oninput="updateSlider('textScale')">
+                                </div>
+                                <div class="slider-group">
+                                    <div class="header"><span id="t-audio_scale">Audio Scale</span><span id="audioScaleVal">5.0</span></div>
+                                    <input type="range" id="audioScale" min="1" max="10" step="0.1" value="5" oninput="updateSlider('audioScale')">
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="slider-group">
+                                    <div class="header"><span id="t-frames">Frames</span><span id="framesVal">81</span></div>
+                                    <input type="range" id="frames" min="41" max="321" step="4" value="81" oninput="updateSlider('frames')">
+                                </div>
+                                <div class="slider-group">
+                                    <div class="header"><span id="t-overlap">Overlap</span><span id="overlapVal">5</span></div>
+                                    <input type="range" id="overlap" min="1" max="20" value="5" oninput="updateSlider('overlap')">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label id="t-seed">Seed (-1 for random)</label>
+                                <input type="number" id="seed" value="-1">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn-primary" id="generateBtn" onclick="generate()">
+                        <span id="t-generate">🎬 Generate Video</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="right">
+                <div class="card">
+                    <h2 id="t-result">Result</h2>
+                    <div id="statusBox" class="status" style="display:none"></div>
+                    <div class="progress-bar" id="progressBar" style="display:none">
+                        <div class="fill" id="progressFill"></div>
+                    </div>
+                    <div class="result" id="resultBox">
+                        <video id="resultVideo" controls style="display:none"></video>
+                        <div id="placeholder" style="text-align:center; padding:100px 20px; color:var(--text-dim)">
+                            Generated video will appear here
+                        </div>
+                    </div>
+                    <button id="downloadBtn" class="btn-primary" style="display:none; margin-top:16px" onclick="downloadVideo()">
+                        <span id="t-download">⬇️ Download</span>
+                    </button>
+
+                    <div class="gpu-status">
+                        <div>
+                            <span class="indicator" id="gpuIndicator"></span>
+                            <span id="t-gpu_status">GPU Status</span>: <span id="gpuInfo">-</span>
+                        </div>
+                        <button class="btn-small" onclick="offloadGPU()" id="t-offload">Release VRAM</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTaskId = null;
+        let translations = {};
+
+        // Theme
+        function toggleTheme() {
+            const theme = document.body.dataset.theme === 'light' ? 'dark' : 'light';
+            document.body.dataset.theme = theme;
+            localStorage.setItem('theme', theme);
+        }
+        if (localStorage.getItem('theme') === 'light') document.body.dataset.theme = 'light';
+
+        // Language
+        async function changeLanguage(lang) {
+            localStorage.setItem('lang', lang);
+            const res = await fetch(`/api/translations/${lang}`);
+            translations = await res.json();
+            Object.keys(translations).forEach(key => {
+                const el = document.getElementById('t-' + key);
+                if (el) el.textContent = translations[key];
+            });
+        }
+        changeLanguage(localStorage.getItem('lang') || 'en');
+        document.getElementById('language').value = localStorage.getItem('lang') || 'en';
+
+        // Accordion
+        function toggleAccordion(id) {
+            document.getElementById(id).classList.toggle('open');
+        }
+
+        // Sliders
+        function updateSlider(id) {
+            const val = document.getElementById(id).value;
+            document.getElementById(id + 'Val').textContent = val;
+        }
+
+        // File handling
+        function handleImage(input) {
+            if (input.files[0]) {
+                const preview = document.getElementById('imagePreview');
+                preview.src = URL.createObjectURL(input.files[0]);
+                preview.style.display = 'block';
+                document.getElementById('imageZone').classList.add('has-file');
+            }
+        }
+        function handleAudio(input) {
+            if (input.files[0]) {
+                const preview = document.getElementById('audioPreview');
+                preview.src = URL.createObjectURL(input.files[0]);
+                preview.style.display = 'block';
+                document.getElementById('audioZone').classList.add('has-file');
+            }
+        }
+
+        // Drag & drop
+        ['imageZone', 'audioZone'].forEach(id => {
+            const zone = document.getElementById(id);
+            zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+            zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+            zone.addEventListener('drop', e => {
+                e.preventDefault();
+                zone.classList.remove('dragover');
+                const input = zone.querySelector('input');
+                input.files = e.dataTransfer.files;
+                input.dispatchEvent(new Event('change'));
+            });
+        });
+
+        // Generate
+        async function generate() {
+            const imageFile = document.getElementById('imageInput').files[0];
+            const audioFile = document.getElementById('audioInput').files[0];
+            if (!imageFile || !audioFile) {
+                alert('Please upload both image and audio');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('image', imageFile);
+            formData.append('audio', audioFile);
+            formData.append('prompt', document.getElementById('prompt').value);
+            formData.append('width', document.getElementById('width').value);
+            formData.append('height', document.getElementById('height').value);
+            formData.append('num_inference_steps', document.getElementById('steps').value);
+            formData.append('seed', document.getElementById('seed').value);
+            formData.append('text_guide_scale', document.getElementById('textScale').value);
+            formData.append('audio_guide_scale', document.getElementById('audioScale').value);
+            formData.append('fps', document.getElementById('fps').value);
+            formData.append('clip_sample_n_frames', document.getElementById('frames').value);
+            formData.append('overlap_window_length', document.getElementById('overlap').value);
+
+            document.getElementById('generateBtn').disabled = true;
+            document.getElementById('statusBox').style.display = 'block';
+            document.getElementById('statusBox').className = 'status processing';
+            document.getElementById('statusBox').textContent = translations.processing || 'Processing...';
+            document.getElementById('progressBar').style.display = 'block';
+            document.getElementById('placeholder').style.display = 'none';
+            document.getElementById('resultVideo').style.display = 'none';
+            document.getElementById('downloadBtn').style.display = 'none';
+
+            try {
+                const res = await fetch('/api/generate', { method: 'POST', body: formData });
+                const data = await res.json();
+                currentTaskId = data.task_id;
+                pollStatus();
+            } catch (e) {
+                showError(e.message);
+            }
+        }
+
+        async function pollStatus() {
+            if (!currentTaskId) return;
+            try {
+                const res = await fetch(`/api/status/${currentTaskId}`);
+                const data = await res.json();
+                
+                document.getElementById('progressFill').style.width = (data.progress || 0) + '%';
+                
+                if (data.status === 'completed') {
+                    document.getElementById('statusBox').className = 'status success';
+                    document.getElementById('statusBox').textContent = 'Completed! Seed: ' + data.seed;
+                    document.getElementById('resultVideo').src = `/api/download/${currentTaskId}`;
+                    document.getElementById('resultVideo').style.display = 'block';
+                    document.getElementById('downloadBtn').style.display = 'block';
+                    document.getElementById('generateBtn').disabled = false;
+                    document.getElementById('progressBar').style.display = 'none';
+                } else if (data.status === 'failed') {
+                    showError(data.error);
+                } else {
+                    setTimeout(pollStatus, 2000);
+                }
+            } catch (e) {
+                setTimeout(pollStatus, 2000);
+            }
+        }
+
+        function showError(msg) {
+            document.getElementById('statusBox').className = 'status error';
+            document.getElementById('statusBox').textContent = 'Error: ' + msg;
+            document.getElementById('generateBtn').disabled = false;
+            document.getElementById('progressBar').style.display = 'none';
+        }
+
+        function downloadVideo() {
+            if (currentTaskId) {
+                window.open(`/api/download/${currentTaskId}`, '_blank');
+            }
+        }
+
+        // GPU status
+        async function updateGPUStatus() {
+            try {
+                const res = await fetch('/api/gpu/status');
+                const data = await res.json();
+                const indicator = document.getElementById('gpuIndicator');
+                const info = document.getElementById('gpuInfo');
+                
+                if (data.loading) {
+                    indicator.className = 'indicator loading';
+                    info.textContent = 'Loading model...';
+                } else if (data.model_loaded) {
+                    indicator.className = 'indicator';
+                    info.textContent = data.gpu?.memory_allocated || 'Model loaded';
+                } else {
+                    indicator.className = 'indicator idle';
+                    info.textContent = 'Idle';
+                }
+            } catch (e) {}
+        }
+        setInterval(updateGPUStatus, 5000);
+        updateGPUStatus();
+
+        async function offloadGPU() {
+            await fetch('/api/gpu/offload', { method: 'POST' });
+            updateGPUStatus();
+        }
+    </script>
+</body>
+</html>
